@@ -404,9 +404,31 @@ export function sanitizeCSS(css: string, options?: SanitizeOptions): string {
       continue;
     }
 
-    // Inside function arguments — treat everything as regular chars
+    // Inside function arguments — still check for url()/expression() nesting
     // (strings and comments already handled above)
     if (parenDepth > 0) {
+      const nextC = i + 1 < n ? chars[i + 1] : "";
+      if (isIdentStart(c, nextC)) {
+        const identResult = readIdent(chars, i);
+        if (identResult.next === i) {
+          flushWS();
+          out.push(c);
+          i++;
+          continue;
+        }
+        const name = identResult.decoded.toLowerCase();
+        i = identResult.next;
+        const nextNonWs = peekNextNonWs(chars, i);
+        if (nextNonWs === "(" && STRIP_FUNCTIONS.has(name)) {
+          let j = i;
+          while (j < n && isWhitespace(chars[j])) j++;
+          i = skipBalancedParens(chars, j);
+        } else {
+          flushWS();
+          out.push(identResult.raw);
+        }
+        continue;
+      }
       flushWS();
       out.push(c);
       if (c === "(") parenDepth++;
