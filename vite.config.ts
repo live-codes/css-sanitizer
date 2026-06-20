@@ -10,6 +10,14 @@ export default defineConfig({
       tsgo: true,
     },
     exports: true,
+    outExtensions: () => ({
+      js: ".js",
+      dts: ".d.ts",
+    }),
+    format: ["esm", "umd"],
+    outputOptions: {
+      name: "cssSanitizer",
+    },
   },
   lint: {
     options: {
