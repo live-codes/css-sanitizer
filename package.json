@@ -1,6 +1,6 @@
 {
   "name": "@live-codes/css-sanitizer",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "A zero-dependency, environment-agnostic CSS sanitizer.",
   "homepage": "https://github.com/live-codes/css-sanitizer#readme",
   "bugs": {
