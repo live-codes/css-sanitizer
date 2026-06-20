@@ -124,6 +124,7 @@ jobs:
         run: |
           # Create archives in /tmp to avoid committing them
           cd dist
+          mkdir -p /tmp/${{ env.PKG_NAME }} # In case the package has a slash (e.g. @live-codes/)
           zip -r /tmp/${{ env.PKG_NAME }}-v${{ env.NEW_VERSION }}.zip .
           cd ..
           tar -czf /tmp/${{ env.PKG_NAME }}-v${{ env.NEW_VERSION }}.tar.gz -C dist .
