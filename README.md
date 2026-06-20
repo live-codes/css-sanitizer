@@ -1,6 +1,10 @@
 # @live-codes/css-sanitizer
 
-A zero-dependency, environment-agnostic CSS sanitizer for stripping dangerous patterns from untrusted CSS. Designed primarily for browser use, but works in any JavaScript environment — no browser APIs (`CSSOM`, `DOMParser`, etc.) required.
+A zero-dependency, environment-agnostic CSS sanitizer for stripping dangerous patterns from untrusted CSS. Designed primarily for browser use, but works in any JavaScript environment.
+
+## Why?
+
+Because untrusted [CSS can be dangerous](https://css-tricks.com/css-keylogger/)!
 
 ## Why not regex?
 
