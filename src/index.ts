@@ -1,3 +1,1 @@
-export function fn() {
-  return "Hello, tsdown!";
-}
+export { sanitizeCSS, type SanitizeOptions } from "./scanner.ts";

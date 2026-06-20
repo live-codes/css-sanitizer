@@ -5,6 +5,7 @@ export default defineConfig({
     "*": "vp check --fix",
   },
   pack: {
+    minify: true,
     dts: {
       tsgo: true,
     },
