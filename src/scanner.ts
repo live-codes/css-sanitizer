@@ -15,7 +15,6 @@ export interface SanitizeOptions {
 
 const DEFAULT_STRIP_AT_RULES = ["import", "charset", "namespace"];
 const DEFAULT_STRIP_PROPERTIES = ["behavior", "-moz-binding"];
-const STRIP_FUNCTIONS = new Set(["url", "expression"]);
 
 // ===== Character classification =====
 
@@ -323,6 +322,31 @@ function peekNextNonWs(chars: string, i: number): string {
   return i < n ? chars[i] : "";
 }
 
+function isDataUrl(chars: string, parenPos: number): boolean {
+  // chars[parenPos] === '('
+  const n = chars.length;
+  let j = parenPos + 1;
+  while (j < n && isWhitespace(chars[j])) j++;
+  if (j < n && (chars[j] === '"' || chars[j] === "'")) j++;
+  const prefix = "data:";
+  if (j + prefix.length > n) return false;
+  for (let k = 0; k < prefix.length; k++) {
+    if (chars[j + k].toLowerCase() !== prefix[k]) return false;
+  }
+  return true;
+}
+
+function shouldStripFunction(name: string, chars: string, i: number): boolean {
+  // i is position after identifier; next non-ws char should be '('
+  const n = chars.length;
+  let j = i;
+  while (j < n && isWhitespace(chars[j])) j++;
+  if (j >= n || chars[j] !== "(") return false;
+  if (name === "expression") return true;
+  if (name === "url") return !isDataUrl(chars, j);
+  return false;
+}
+
 // ===== Preprocessing =====
 
 function preprocess(css: string): string {
@@ -418,8 +442,7 @@ export function sanitizeCSS(css: string, options?: SanitizeOptions): string {
         }
         const name = identResult.decoded.toLowerCase();
         i = identResult.next;
-        const nextNonWs = peekNextNonWs(chars, i);
-        if (nextNonWs === "(" && STRIP_FUNCTIONS.has(name)) {
+        if (shouldStripFunction(name, chars, i)) {
           let j = i;
           while (j < n && isWhitespace(chars[j])) j++;
           i = skipBalancedParens(chars, j);
@@ -475,7 +498,7 @@ export function sanitizeCSS(css: string, options?: SanitizeOptions): string {
 
       // Function check
       if (nextNonWs === "(") {
-        if (STRIP_FUNCTIONS.has(name)) {
+        if (shouldStripFunction(name, chars, i)) {
           // Find the ( and skip balanced parens
           let j = i;
           while (j < n && isWhitespace(chars[j])) j++;

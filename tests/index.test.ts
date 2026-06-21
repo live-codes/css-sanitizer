@@ -89,8 +89,9 @@ describe("functions", () => {
     expect(sanitizeCSS('.a { background: url("javascript:alert(1)"); }')).toBe(".a {}");
   });
 
-  test("strips url() with data: protocol", () => {
-    expect(sanitizeCSS(".a { background: url('data:text/html,<script>'); }")).toBe(".a {}");
+  test("allows url() with data: protocol", () => {
+    const result = sanitizeCSS(".a { background: url('data:image/png;base64,iVBOR='); }");
+    expect(result).toContain("url('data:image/png;base64,iVBOR=')");
   });
 
   test("strips url() with http: protocol", () => {
@@ -166,6 +167,98 @@ describe("functions", () => {
     const result = sanitizeCSS(".a { background: url(x) no-repeat; }");
     expect(result).not.toContain("url(");
     expect(result).toContain("no-repeat");
+  });
+});
+
+describe("data: URLs in url()", () => {
+  test("allows unquoted data: URL", () => {
+    const result = sanitizeCSS(".a { background: url(data:image/png;base64,iVBOR=); }");
+    expect(result).toContain("url(data:image/png;base64,iVBOR=)");
+  });
+
+  test("allows double-quoted data: URL", () => {
+    const result = sanitizeCSS('.a { background: url("data:image/png;base64,iVBOR="); }');
+    expect(result).toContain('url("data:image/png;base64,iVBOR=")');
+  });
+
+  test("allows single-quoted data: URL", () => {
+    const result = sanitizeCSS(".a { background: url('data:image/png;base64,iVBOR='); }");
+    expect(result).toContain("url('data:image/png;base64,iVBOR=')");
+  });
+
+  test("allows data: URL with leading whitespace inside parens", () => {
+    const result = sanitizeCSS(".a { background: url(  data:image/png;base64,iVBOR=  ); }");
+    expect(result).toContain("data:image/png");
+  });
+
+  test("allows uppercase DATA: scheme (case-insensitive)", () => {
+    const result = sanitizeCSS(".a { background: url(DATA:image/png;base64,iVBOR=); }");
+    expect(result).toContain("DATA:image/png");
+  });
+
+  test("allows data: URL in @font-face src", () => {
+    const input = '@font-face { font-family: "f"; src: url(data:font/woff2;base64,d09GM=); }';
+    const result = sanitizeCSS(input);
+    expect(result).toContain("url(data:font/woff2;base64,d09GM=)");
+  });
+
+  test("allows data: URL mixed with non-data url() — strips only non-data", () => {
+    const input = ".a { background: url(http://evil.com) url(data:image/png;base64,iVBOR=) red; }";
+    const result = sanitizeCSS(input);
+    expect(result).not.toContain("evil.com");
+    expect(result).toContain("url(data:image/png;base64,iVBOR=)");
+    expect(result).toContain("red");
+  });
+
+  test("allows data: URL nested inside image-set()", () => {
+    const input = ".a { background: image-set(url(data:image/png;base64,iVBOR=) 1x); }";
+    const result = sanitizeCSS(input);
+    expect(result).toContain("url(data:image/png;base64,iVBOR=)");
+  });
+
+  test("strips non-data url() nested alongside data: url() in image-set()", () => {
+    const input =
+      ".a { background: image-set(url(http://evil.com) 1x, url(data:image/png;base64,iVBOR=) 2x); }";
+    const result = sanitizeCSS(input);
+    expect(result).not.toContain("evil.com");
+    expect(result).toContain("url(data:image/png;base64,iVBOR=)");
+  });
+
+  test("allows data: URL in @keyframes", () => {
+    const input = "@keyframes x { 0% { background: url(data:image/png;base64,iVBOR=); } }";
+    const result = sanitizeCSS(input);
+    expect(result).toContain("url(data:image/png;base64,iVBOR=)");
+  });
+
+  test("allows data: URL in custom property", () => {
+    const input = ".a { --bg: url(data:image/png;base64,iVBOR=); }";
+    const result = sanitizeCSS(input);
+    expect(result).toContain("url(data:image/png;base64,iVBOR=)");
+  });
+
+  test("allows data: URL in scrollbar background", () => {
+    const input =
+      "div::-webkit-scrollbar:vertical { background: url(data:image/png;base64,iVBOR=); }";
+    const result = sanitizeCSS(input);
+    expect(result).toContain("url(data:image/png;base64,iVBOR=)");
+  });
+
+  test("still strips @import with data: URL (prevents importing unsanitized CSS)", () => {
+    expect(sanitizeCSS("@import url(data:text/css,@import url(evil));")).toBe("");
+  });
+
+  test("still strips @import with quoted data: URL", () => {
+    expect(sanitizeCSS('@import "data:text/css,.x{background:url(evil)}";')).toBe("");
+  });
+
+  test("does not match 'data' without colon as data URL", () => {
+    expect(sanitizeCSS(".a { background: url(data-evil.com); }")).toBe(".a {}");
+  });
+
+  test("allows data: SVG URL (scripts don't execute in CSS resource context)", () => {
+    const input = ".a { background: url(data:image/svg+xml,<svg></svg>); }";
+    const result = sanitizeCSS(input);
+    expect(result).toContain("url(data:image/svg+xml,<svg></svg>)");
   });
 });
 
@@ -387,11 +480,10 @@ describe("edge cases", () => {
     `;
     const result = sanitizeCSS(input);
     expect(result).not.toContain("@import");
-    expect(result).not.toContain("url(");
     expect(result).toContain("@media");
     expect(result).toContain("width: 100%");
     expect(result).toContain("display: inline-block");
-    expect(result).toContain("background: #007bff no-repeat");
+    expect(result).toContain('background: #007bff url("data:image/svg+xml,evil") no-repeat');
     expect(result).toContain("color: white");
     expect(result).toContain("@keyframes");
     expect(result).toContain("transform: scale(1)");

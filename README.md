@@ -53,14 +53,17 @@ Options extend the default blocklist rather than replacing it.
 
 ## What it strips
 
-| Category   | Patterns                            | Behavior                                               |
-| ---------- | ----------------------------------- | ------------------------------------------------------ |
-| At-rules   | `@import`, `@charset`, `@namespace` | Removed entirely (prelude + block)                     |
-| Properties | `behavior`, `-moz-binding`          | Entire declaration removed                             |
-| Functions  | `url()`, `expression()`             | Removed from values; declaration removed if left empty |
-| Comments   | `/* ... */`                         | All comments stripped                                  |
+| Category   | Patterns                              | Behavior                                                |
+| ---------- | ------------------------------------- | ------------------------------------------------------- |
+| At-rules   | `@import`, `@charset`, `@namespace`   | Removed entirely (prelude + block)                      |
+| Properties | `behavior`, `-moz-binding`            | Entire declaration removed                              |
+| Functions  | `url()` (non-`data:`), `expression()` | Removed from values; declaration removed if left empty  |
+| Functions  | `url()` with `data:` scheme           | **Allowed** — inline resources make no external request |
+| Comments   | `/* ... */`                           | All comments stripped                                   |
 
 All other CSS is preserved. At-rules like `@media`, `@keyframes`, `@supports`, and `@font-face` are kept — their contents are recursively sanitized.
+
+`data:` URLs are allowed in `url()` (e.g. `background: url(data:image/png;base64,...)`) because they are inline resources that don't make external network requests and can't be used for data exfiltration. However, `@import` is stripped entirely regardless of URL scheme — `@import url(data:text/css,...)` would import unsanitized CSS, bypassing the sanitizer.
 
 All comparisons are case-insensitive and escape-aware, so `URL(`, `ur\6c(`, `BEHAVIOR`, `beh\61 vior`, and `@\69 mport` are all caught.
 

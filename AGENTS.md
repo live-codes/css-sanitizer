@@ -32,7 +32,8 @@ Single-pass character scanner (no AST, no full tokenizer). The scanner walks inp
 
 - **No regex for security-critical matching.** Regex is bypassable via nested parens, CSS escapes, and string context. The scanner tracks string/comment/paren/brace state and decodes CSS escapes before blocklist comparison.
 - **Escape decoding is the security core.** `readIdent` returns both `raw` (for output) and `decoded` (for comparison). Without it, `ur\6c(`, `@\69 mport`, `beh\61 vior` bypass the blocklist.
-- **Blocklist model.** Strips known-dangerous patterns (`@import`, `@charset`, `@namespace`, `behavior`, `-moz-binding`, `url()`, `expression()`); keeps everything else.
+- **Blocklist model.** Strips known-dangerous patterns (`@import`, `@charset`, `@namespace`, `behavior`, `-moz-binding`, `expression()`); keeps everything else.
+- **`url()` stripping with `data:` exception.** All `url()` calls are stripped except `data:` URLs, which are inline resources that make no external request and can't be used for exfiltration. `@import` is stripped entirely regardless of URL scheme — `@import url(data:text/css,...)` would import unsanitized CSS.
 - **Empty-declaration removal.** When a function strip leaves a declaration value empty, the entire declaration is removed (not left as `prop:;`).
 - **Comments stripped.** All comments are removed since they can obscure attacks.
 
