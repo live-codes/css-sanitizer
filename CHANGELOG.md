@@ -1,3 +1,17 @@
+## [0.2.0] - 2026-06-21
+
+### Features
+
+- No new features
+
+### Bug Fixes
+
+- No bug fixes
+
+### Other Changes
+
+- allow data urls (ace5582)
+
 ## [0.1.0] - 2026-06-20
 
 ### Features
